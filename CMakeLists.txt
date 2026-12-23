@@ -147,6 +147,9 @@ cpmaddpackage(
     VERSION
     3.11.3)
 
+# CMake 4 rejects the minimum version which libsamplerate asks for
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 cpmaddpackage(
     samplerate
     GITHUB_REPOSITORY
