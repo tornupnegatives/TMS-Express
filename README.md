@@ -18,19 +18,19 @@ Compared to existing encoders, TMS Express has the following advantages:
 
 # Installation
 
-## Linux & Windows
+The [Releases](https://github.com/tornupnegatives/TMS-Express/releases) tab has
+self-contained packages, which need no other software.
 
-Linux and Windows (via WSL) users can download the latest TMS Express binary
-from the [Releases](https://github.com/tornupnegatives/TMS-Express/releases)
-tab in GitHub. Please note that Windows is not officially supported and may not
-function correctly in all cases.
+- **Windows** (x64): extract the .zip, then open `bin\TMS Express.exe`. Use
+  `bin\tmsexpress.exe` for the command line
+- **macOS** (Apple Silicon): extract the .zip, then open `tmsexpress.app`. The
+  app is not notarized, so macOS will block it the first time. Allow it under
+  System Settings > Privacy & Security. For the command line, use
+  `tmsexpress.app/Contents/MacOS/tmsexpress`
+- **Linux** (x86-64): make the .AppImage executable, then run it. It accepts
+  the same arguments as `tmsexpress`
 
-## macOS & Linux
-
-Dynamically linked binaries for macOS and Linux may be obtained using the
-Homebrew package manager. Statically linked binaries are provided in the
-[Releases](https://github.com/tornupnegatives/TMS-Express/releases) tab on
-GitHub.
+On macOS and Linux, TMS Express is also available from Homebrew.
 
 ```shell
 $ brew tap tornupnegatives/tap && brew install tmsexpress
@@ -68,6 +68,34 @@ $ sudo apt install cmake libsndfile1-dev pkg-config qt6-base-dev \
 $ cmake -B build # For CLI only, pass -DTMSEXPRESS_BUILD_GUI=OFF
 $ cmake --build build -j
 ```
+
+### Packaging
+
+`build.py` produces the same self-contained packages as the Releases tab. It
+downloads the official Qt build for you, so Qt does not need to be installed.
+It requires Python 3.10 or later, and the following tools.
+
+```shell
+# Windows (PowerShell)
+> winget install Kitware.CMake
+> winget install Microsoft.VisualStudio.2022.BuildTools --override `
+    "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+
+# macOS
+$ xcode-select --install
+$ brew install cmake libsndfile pkgconf
+
+# Linux (Ubuntu 22.04)
+$ sudo apt install $(cat dist/linux/apt-packages.txt)
+```
+
+```shell
+$ python3 build.py --smoke-test # On Windows, python instead of python3
+```
+
+The package is written to `build/out`. `--smoke-test` checks that it can encode
+a file and open the GUI. An AppImage only runs on systems at least as new as
+the one that built it, so build on the oldest system you intend to support.
 
 ## Usage
 ## GUI
