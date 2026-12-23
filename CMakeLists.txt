@@ -177,6 +177,7 @@ if(TMSEXPRESS_DEPLOY AND APPLE)
     set_target_properties(
         ${PROJECT_NAME}
         PROPERTIES MACOSX_BUNDLE ON
+                   INSTALL_RPATH "@executable_path/../Frameworks"
                    MACOSX_BUNDLE_BUNDLE_NAME "TMS Express"
                    MACOSX_BUNDLE_GUI_IDENTIFIER
                    "com.github.tornupnegatives.tmsexpress")
