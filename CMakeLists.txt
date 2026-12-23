@@ -218,8 +218,7 @@ if(TMSEXPRESS_DEPLOY AND TMSEXPRESS_BUILD_GUI)
         install(PROGRAMS ${WINDOWED_EXE} DESTINATION ${CMAKE_INSTALL_BINDIR})
         set(DEPLOY_OPTIONS --no-translations --no-compiler-runtime)
     elseif(APPLE)
-        # Apple Silicon refuses to run unsigned code, so sign ad-hoc
-        set(DEPLOY_OPTIONS -codesign=-)
+        set(DEPLOY_OPTIONS)
     else()
         message(FATAL_ERROR "On Linux, use build.py to bundle Qt")
     endif()
@@ -231,6 +230,18 @@ if(TMSEXPRESS_DEPLOY AND TMSEXPRESS_BUILD_GUI)
         NO_TRANSLATIONS
         DEPLOY_TOOL_OPTIONS ${DEPLOY_OPTIONS})
     install(SCRIPT ${DEPLOY_SCRIPT})
+
+    if(APPLE)
+        # Apple Silicon refuses to run unsigned code, so sign ad-hoc.
+        # macdeployqt can sign too, but it leaves QtDBus with a bad signature
+        install(
+            CODE [[
+            execute_process(
+                COMMAND codesign --force --deep --sign -
+                        "${CMAKE_INSTALL_PREFIX}/tmsexpress.app"
+                COMMAND_ERROR_IS_FATAL ANY)
+            ]])
+    endif()
 endif()
 
 if(TMSEXPRESS_BUILD_TESTS)

@@ -221,10 +221,10 @@ def check_macos_libraries(app):
             continue
         result = subprocess.run(["otool", "-L", path], capture_output=True,
                                 text=True)
-        for line in result.stdout.splitlines()[1:]:
-            library = line.strip().split(" (")[0]
-            if library.startswith("/") and not library.endswith(":") and \
-                    not library.startswith(("/usr/lib/", "/System/")):
+        # Indented lines are libraries, and others are headings
+        for library in re.findall(r"^\t(/.*) \(", result.stdout,
+                                  re.MULTILINE):
+            if not library.startswith(("/usr/lib/", "/System/")):
                 sys.exit(f"{path} depends on {library}")
     run("codesign", "--verify", "--deep", "--strict", app)
 
