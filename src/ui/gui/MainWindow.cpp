@@ -14,6 +14,7 @@
 
 #include <QtMultimedia/QAudioOutput>
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <vector>
@@ -261,12 +262,13 @@ void MainWindow::onInputAudioPlay() {
     // Only render audio if this particular buffer does not exist
     auto temp_dir = std::filesystem::temp_directory_path();
     temp_dir.append(filename);
-    qDebug() << "Playing " << temp_dir.c_str();
-    input_buffer_.render(temp_dir);
+    auto temp_path = temp_dir.string();
+    qDebug() << "Playing " << temp_path.c_str();
+    input_buffer_.render(temp_path);
 
     // Setup player and play
     player->setAudioOutput(audio_output_);
-    player->setSource(QUrl::fromLocalFile(temp_dir.c_str()));
+    player->setSource(QUrl::fromLocalFile(temp_path.c_str()));
     audio_output_->setVolume(100);
     player->play();
 }
@@ -296,16 +298,17 @@ void MainWindow::onLpcAudioPlay() {
     // Only render audio if this particular buffer does not exist
     auto temp_dir = std::filesystem::temp_directory_path();
     temp_dir.append(filename);
+    auto temp_path = temp_dir.string();
 
-    qDebug() << "Playing " << temp_dir.c_str();
+    qDebug() << "Playing " << temp_path.c_str();
 
     synthesizer_.render(synthesizer_.getSamples(),
-        temp_dir, lpc_buffer_.getSampleRateHz(),
+        temp_path, lpc_buffer_.getSampleRateHz(),
         lpc_buffer_.getWindowWidthMs());
 
     // Setup player and play
     player->setAudioOutput(audio_output_);
-    player->setSource(QUrl::fromLocalFile(temp_dir.c_str()));
+    player->setSource(QUrl::fromLocalFile(temp_path.c_str()));
     audio_output_->setVolume(100);
     player->play();
 }

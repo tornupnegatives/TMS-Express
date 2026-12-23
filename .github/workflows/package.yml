@@ -1,0 +1,101 @@
+name: Package
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ "v*.*.*" ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        # An AppImage only runs on systems at least as new as the one that
+        # built it, so use the oldest Ubuntu available
+        os: [ windows-2022, macos-15, ubuntu-22.04 ]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libsndfile pkgconf
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y $(cat dist/linux/apt-packages.txt)
+
+      - name: Cache Qt and other downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/deps
+            !build/deps/venv
+          key: deps-${{ matrix.os }}-${{ hashFiles('build.py') }}
+
+      - name: Build package
+        run: python build.py
+
+      - name: Test package (Windows and macOS)
+        if: runner.os != 'Linux'
+        shell: bash
+        run: python build.py --test-only build/out/*.zip
+
+      # Debian 12 has none of the build's dependencies, only the graphics and
+      # font libraries of an ordinary desktop
+      - name: Test package (Debian 12)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src debian:12 sh -ec '
+            apt-get update -qq
+            apt-get install -qq -y python3 xvfb xauth file libgl1 libegl1 \
+              libfontconfig1 libfreetype6 libharfbuzz0b libfribidi0 \
+              libx11-xcb1 libasound2 fonts-dejavu-core > /dev/null
+            xvfb-run -a python3 build.py --test-only build/out/*.AppImage'
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          path: build/out/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag \
+            --title "$TAG" --generate-notes
+          gh release upload "$TAG" packages/* --clobber
