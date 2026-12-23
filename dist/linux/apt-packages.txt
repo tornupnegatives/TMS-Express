@@ -7,6 +7,7 @@ libegl1
 libfontconfig1
 libgl1-mesa-dev
 libgtk-3-0
+libopengl0
 libpulse0
 libsndfile1-dev
 libva-drm2

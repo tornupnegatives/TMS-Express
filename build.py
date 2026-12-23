@@ -176,7 +176,14 @@ def package(stage, qt):
             QMAKE=str(qt / "bin" / "qmake"),
             LD_LIBRARY_PATH=str(qt / "lib"),
             LDAI_OUTPUT=str(output))
-        run(linuxdeploy, "--appdir", stage,
+        # linuxdeploy expects every system to have libOpenGL, but many do not
+        libraries = subprocess.run(["/sbin/ldconfig", "-p"], check=True,
+                                   capture_output=True, text=True).stdout
+        opengl = re.search(r"libOpenGL\.so\.0 .*x86-64.* => (\S+)", libraries)
+        if not opengl:
+            sys.exit("Missing libOpenGL. See \"Packaging\" in README.md")
+
+        run(linuxdeploy, "--appdir", stage, "--library", opengl[1],
             "--desktop-file", ROOT / "dist/linux/TMS-Express.desktop",
             "--icon-file", ROOT / "dist/linux/tmsexpress.png",
             "--plugin", "qt", "--output", "appimage", env=env, cwd=BUILD)

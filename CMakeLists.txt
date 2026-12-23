@@ -8,6 +8,12 @@ cmake_minimum_required(VERSION 3.14)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+###############################################################################
+# Project Configuration #######################################################
+###############################################################################
+
+project(tmsexpress)
+
 if(MSVC)
     # MSVC only defines M_PI and friends in <cmath> when asked to
     add_compile_definitions(_USE_MATH_DEFINES)
@@ -16,11 +22,6 @@ else()
     add_definitions(-Wall -Wextra -Wpedantic)
 endif()
 
-###############################################################################
-# Project Configuration #######################################################
-###############################################################################
-
-project(tmsexpress)
 option(TMSEXPRESS_BUILD_TESTS "Build test programs" ON)
 option(TMSEXPRESS_BUILD_GUI "Build GUI frontend" ON)
 option(TMSEXPRESS_DEPLOY
